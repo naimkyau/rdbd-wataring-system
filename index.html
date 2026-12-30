@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Smart Rooftop Irrigation — ESP32 Dashboard</title>
+  <title>Smart Rooftop Irrigation</title>
 
   <!-- Google Fonts: Plus Jakarta Sans & Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
 
-  <!-- Tailwind CSS CDN -->
+  <!-- Tailwind CSS via CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -20,19 +20,22 @@
             sans: ['"Plus Jakarta Sans"', 'Inter', 'sans-serif'],
           },
           colors: {
-            garden: {
-              bg: '#f8faf8',
-              mint: '#ecfdf5',
-              mintBorder: '#d1fae5',
-              emerald: '#059669',
-              emeraldDark: '#047857',
-              ink: '#0f2419',
-              muted: '#526b5e',
+            sage: {
+              bg: '#f5faf6',
+              panel: '#f2f8f3',
+              border: '#d7e7db',
+              muted: '#4d6b58',
+              ink: '#122a1c',
+            },
+            botanical: {
+              DEFAULT: '#15803d',
+              hover: '#166534',
+              soft: '#e8f5ec',
             }
           },
           boxShadow: {
-            card: '0 8px 24px -6px rgba(15, 36, 25, 0.06), 0 2px 6px -2px rgba(15, 36, 25, 0.03)',
-            emeraldGlow: '0 6px 18px -4px rgba(5, 150, 105, 0.35)',
+            card: '0 8px 28px -8px rgba(18, 42, 28, 0.06), 0 2px 6px -2px rgba(18, 42, 28, 0.03)',
+            btn: '0 6px 16px -4px rgba(21, 128, 61, 0.30)',
           }
         }
       }
@@ -41,125 +44,128 @@
 
   <style>
     body {
-      background-color: #f8faf8;
-      background-image: radial-gradient(at 0% 0%, #ecfdf5 0px, transparent 50%),
-                        radial-gradient(at 100% 100%, #ecfdf5 0px, transparent 50%);
-      color: #0f2419;
+      background-color: #f5faf6;
+      background-image:
+        radial-gradient(circle at 8% 4%, rgba(21, 128, 61, 0.06) 0%, transparent 42%),
+        radial-gradient(circle at 92% 96%, rgba(16, 185, 129, 0.07) 0%, transparent 45%);
+      color: #122a1c;
       min-height: 100vh;
     }
 
-    /* Custom Emerald Range Slider */
-    input[type="range"].garden-slider {
+    /* Smooth range slider */
+    input[type="range"].sage-slider {
       -webkit-appearance: none;
       appearance: none;
       height: 8px;
       border-radius: 9999px;
-      background: #d1fae5;
+      background: #d7e7db;
       outline: none;
     }
-    input[type="range"].garden-slider::-webkit-slider-thumb {
+    input[type="range"].sage-slider::-webkit-slider-thumb {
       -webkit-appearance: none;
       appearance: none;
       width: 22px;
       height: 22px;
       border-radius: 50%;
-      background: #059669;
+      background: #15803d;
       border: 3px solid #ffffff;
-      box-shadow: 0 2px 8px rgba(5, 150, 105, 0.35);
+      box-shadow: 0 2px 8px rgba(21, 128, 61, 0.35);
       cursor: pointer;
       transition: transform 0.15s ease, background-color 0.15s ease;
     }
-    input[type="range"].garden-slider::-webkit-slider-thumb:hover {
-      transform: scale(1.1);
-      background: #047857;
+    input[type="range"].sage-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.08);
+      background: #166534;
     }
-    input[type="range"].garden-slider::-moz-range-thumb {
+    input[type="range"].sage-slider::-moz-range-thumb {
       width: 22px;
       height: 22px;
       border-radius: 50%;
-      background: #059669;
+      background: #15803d;
       border: 3px solid #ffffff;
-      box-shadow: 0 2px 8px rgba(5, 150, 105, 0.35);
+      box-shadow: 0 2px 8px rgba(21, 128, 61, 0.35);
       cursor: pointer;
     }
 
-    /* Smooth Servo Needle Rotation */
-    #servo-needle-group {
-      transform-origin: 100px 100px;
-      transition: transform 0.65s cubic-bezier(0.34, 1.4, 0.64, 1);
+    /* Smooth rotating servo arm */
+    #servo-arm-group {
+      transform-origin: 100px 104px;
+      transition: transform 0.65s cubic-bezier(0.34, 1.35, 0.64, 1);
+    }
+    #servo-arc-active {
+      transition: stroke-dashoffset 0.65s cubic-bezier(0.34, 1.35, 0.64, 1);
     }
   </style>
 </head>
-<body class="font-sans antialiased selection:bg-emerald-100 selection:text-emerald-900">
+<body class="font-sans antialiased selection:bg-emerald-100 selection:text-emerald-950">
 
-  <!-- Top Navigation Header -->
-  <header class="sticky top-0 z-30 bg-white/85 backdrop-blur-md border-b border-emerald-100">
+  <!-- =========================================================
+       1. HEADER BAR
+  ========================================================== -->
+  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-sage-border">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
       <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-
-        <!-- Brand & Live Firebase Sync Badge -->
+        <!-- Brand -->
         <div class="flex items-center justify-between md:justify-start gap-3">
-          <div class="flex items-center gap-2.5">
-            <div class="w-10 h-10 rounded-xl bg-garden-mint border border-garden-mintBorder flex items-center justify-center text-garden-emerald shadow-sm">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-botanical-soft border border-sage-border flex items-center justify-center text-botanical shadow-xs shrink-0">
               <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/>
-                <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>
+                <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z" />
+                <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12" />
               </svg>
             </div>
             <div>
-              <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-garden-ink leading-tight">Smart Rooftop Irrigation</h1>
-              <p class="text-xs text-garden-muted">ESP32 Botanical Control Center</p>
+              <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-sage-ink leading-tight">
+                Smart Rooftop Irrigation
+              </h1>
+              <p class="text-[11px] sm:text-xs font-medium text-sage-muted">
+                ESP32 Servo Valve &amp; Weather-Aware Controller
+              </p>
             </div>
           </div>
 
-          <!-- Live Connection Badge -->
-          <div id="fb-status-pill" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 transition-colors">
-            <span id="fb-status-dot" class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
-            <span id="fb-status-text">Connecting to Firebase...</span>
+          <!-- Mobile Connection Pill -->
+          <div id="conn-pill-mobile" class="md:hidden inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">
+            <span class="conn-dot w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+            <span class="conn-text">Connecting...</span>
           </div>
         </div>
 
-        <!-- Device Selector & Heartbeat -->
-        <div class="flex flex-wrap items-center gap-2.5">
-          <!-- ESP32 Chip ID Dropdown -->
-          <div class="flex items-center gap-2 bg-garden-bg border border-emerald-200/80 rounded-xl px-3 py-1.5">
-            <svg class="w-4 h-4 text-garden-emerald shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="4" y="4" width="16" height="16" rx="2"/>
-              <rect x="9" y="9" width="6" height="6"/>
-              <path d="M15 2v2M15 20v2M2 15h2M2 9h2M20 15h2M20 9h2M9 2v2M9 20v2"/>
+        <!-- Right Controls: Device Dropdown + ID Toggle + Status Pill -->
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Device Selector Dropdown -->
+          <div class="flex items-center gap-2 bg-sage-bg border border-sage-border rounded-xl px-3 py-1.5">
+            <svg class="w-4 h-4 text-botanical shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="4" y="4" width="16" height="16" rx="2" />
+              <rect x="9" y="9" width="6" height="6" />
+              <path d="M15 2v2M15 20v2M2 15h2M2 9h2M20 15h2M20 9h2M9 2v2M9 20v2" />
             </svg>
-            <label for="device-select" class="text-xs font-medium text-garden-muted hidden sm:inline">Chip ID:</label>
-            <select id="device-select" class="bg-transparent text-xs sm:text-sm font-bold text-garden-ink focus:outline-none cursor-pointer pr-1">
+            <select id="device-select" aria-label="Select ESP32 Chip ID" class="bg-transparent text-xs sm:text-sm font-bold text-sage-ink focus:outline-none cursor-pointer pr-1">
               <option value="A4CF128B3E01">A4CF128B3E01</option>
             </select>
           </div>
 
-          <!-- Manual Chip ID Toggle -->
-          <button id="toggle-custom-device-btn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-white hover:bg-garden-mint text-garden-emeraldDark border border-emerald-200 transition-colors">
-            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M12 5v14M5 12h14"/>
-            </svg>
-            <span>Manual ID</span>
+          <!-- + ID Button -->
+          <button id="toggle-id-btn" type="button" class="inline-flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-semibold bg-sage-panel hover:bg-botanical-soft text-sage-ink border border-sage-border transition-colors cursor-pointer">
+            <span>+ ID</span>
           </button>
 
-          <!-- Heartbeat Pill -->
-          <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-garden-mint border border-garden-mintBorder text-xs font-semibold text-garden-emeraldDark" title="ESP32 Heartbeat (last_seen_sec)">
-            <svg class="w-3.5 h-3.5 text-garden-emerald" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
-            </svg>
-            <span id="heartbeat-text">Uptime: --</span>
+          <!-- Desktop Live Connection Status Pill -->
+          <div id="conn-pill-desktop" class="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 transition-colors">
+            <span class="conn-dot w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+            <span class="conn-text">Connecting...</span>
           </div>
         </div>
       </div>
 
-      <!-- Collapsible Manual Chip ID Input -->
-      <div id="custom-device-bar" class="hidden mt-3 pt-3 border-t border-emerald-100 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-        <input id="custom-device-input" type="text" placeholder="Enter ESP32 Chip ID (e.g. A4CF128B3E01)" class="flex-1 px-3.5 py-2 rounded-xl text-sm bg-garden-bg border border-emerald-200 focus:outline-none focus:border-garden-emerald focus:ring-2 focus:ring-emerald-500/20 uppercase tracking-wider" />
+      <!-- Expandable Manual Chip ID Bar -->
+      <div id="manual-id-bar" class="hidden mt-3 pt-3 border-t border-sage-border flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+        <input id="manual-id-input" type="text" placeholder="Enter ESP32 Chip ID (e.g. A4CF128B3E01)" class="flex-1 px-3.5 py-2 rounded-xl text-sm bg-sage-bg border border-sage-border text-sage-ink focus:outline-none focus:border-botanical focus:ring-2 focus:ring-emerald-700/15 uppercase tracking-wider" />
         <div class="flex items-center gap-2">
-          <button id="apply-custom-device-btn" type="button" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-garden-emerald hover:bg-garden-emeraldDark text-white transition-colors">
-            Connect Device
+          <button id="apply-id-btn" type="button" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-botanical hover:bg-botanical-hover text-white transition-colors cursor-pointer">
+            Switch Device
           </button>
-          <button id="cancel-custom-device-btn" type="button" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors">
+          <button id="cancel-id-btn" type="button" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors cursor-pointer">
             Cancel
           </button>
         </div>
@@ -167,246 +173,374 @@
     </div>
   </header>
 
-  <!-- Main Dashboard Container -->
-  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+  <!-- MAIN CONTAINER -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-7 space-y-6">
 
-    <!-- Subtle Firebase Notice Banner (Hidden by default) -->
-    <div id="notice-banner" class="hidden rounded-2xl bg-amber-50 border border-amber-200 px-4 py-3 flex items-start gap-3 text-amber-900">
+    <!-- Fallback Error / Permission Banner -->
+    <div id="fallback-banner" class="hidden rounded-2xl bg-amber-50 border border-amber-200 px-4 py-3 flex items-start gap-3 text-amber-900">
       <svg class="w-5 h-5 shrink-0 mt-0.5 text-amber-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>
+        <circle cx="12" cy="12" r="10" /><path d="M12 16v-4M12 8h.01" />
       </svg>
       <div class="flex-1 text-xs sm:text-sm">
-        <p class="font-semibold">Sync Notice</p>
-        <p id="notice-banner-msg" class="mt-0.5 opacity-90"></p>
+        <p class="font-bold">Firebase Sync Notice</p>
+        <p id="fallback-banner-msg" class="mt-0.5 opacity-90"></p>
       </div>
-      <button id="dismiss-notice-btn" type="button" class="p-1 rounded-lg hover:bg-amber-100 text-amber-700">
-        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      <button id="dismiss-banner-btn" type="button" class="p-1 rounded-lg hover:bg-amber-100 text-amber-700 cursor-pointer" aria-label="Dismiss notice">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12" /></svg>
       </button>
     </div>
 
-    <!-- 1. LOCATION & LIVE WEATHER CARD (Open-Meteo API) -->
-    <section class="bg-white border border-emerald-100 rounded-3xl p-5 sm:p-6 shadow-card">
-      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-emerald-100">
+    <!-- =========================================================
+         2. COMPACT TELEMETRY STATUS STRIP (4 Mini Tiles)
+    ========================================================== -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4" aria-label="Telemetry Status Strip">
+      <!-- Tile 1: Active Chip ID -->
+      <div class="bg-white border border-sage-border rounded-2xl p-3.5 sm:p-4 shadow-card flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-sage-panel border border-sage-border flex items-center justify-center text-botanical shrink-0">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="4" width="16" height="16" rx="2" /><rect x="9" y="9" width="6" height="6" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <p class="text-[11px] font-semibold uppercase tracking-wide text-sage-muted">Active Chip ID</p>
+          <p id="stat-chip-id" class="text-sm sm:text-base font-extrabold text-sage-ink truncate">A4CF128B3E01</p>
+        </div>
+      </div>
+
+      <!-- Tile 2: Device Uptime -->
+      <div class="bg-white border border-sage-border rounded-2xl p-3.5 sm:p-4 shadow-card flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-sage-panel border border-sage-border flex items-center justify-center text-botanical shrink-0">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <p class="text-[11px] font-semibold uppercase tracking-wide text-sage-muted">Device Uptime</p>
+          <p id="stat-uptime" class="text-sm sm:text-base font-extrabold text-sage-ink truncate">--</p>
+        </div>
+      </div>
+
+      <!-- Tile 3: Cloud Weather Status -->
+      <div class="bg-white border border-sage-border rounded-2xl p-3.5 sm:p-4 shadow-card flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-sage-panel border border-sage-border flex items-center justify-center text-botanical shrink-0">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <p class="text-[11px] font-semibold uppercase tracking-wide text-sage-muted">Cloud Weather</p>
+          <p id="stat-weather" class="text-sm sm:text-base font-extrabold text-sage-ink truncate">--</p>
+        </div>
+      </div>
+
+      <!-- Tile 4: Watering Duration -->
+      <div class="bg-white border border-sage-border rounded-2xl p-3.5 sm:p-4 shadow-card flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-sage-panel border border-sage-border flex items-center justify-center text-botanical shrink-0">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <p class="text-[11px] font-semibold uppercase tracking-wide text-sage-muted">Watering Duration</p>
+          <p id="stat-duration" class="text-sm sm:text-base font-extrabold text-sage-ink truncate">5 min</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         3. LOCATION & LIVE WEATHER CARD (Open-Meteo API)
+    ========================================================== -->
+    <section class="bg-white border border-sage-border rounded-3xl p-5 sm:p-6 shadow-card">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-sage-border/80">
         <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-xl bg-garden-mint border border-garden-mintBorder flex items-center justify-center text-garden-emerald">
+          <div class="w-10 h-10 rounded-xl bg-botanical-soft border border-sage-border flex items-center justify-center text-botanical shrink-0">
             <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/>
-              <circle cx="12" cy="10" r="3"/>
+              <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+              <circle cx="12" cy="10" r="3" />
             </svg>
           </div>
           <div>
-            <h2 class="text-base sm:text-lg font-bold text-garden-ink">Location & Live Weather</h2>
-            <p class="text-xs text-garden-muted">Powered by Open-Meteo API · Auto-syncs rain status to Firebase</p>
+            <h2 class="text-base sm:text-lg font-bold text-sage-ink">Location &amp; Live Weather</h2>
+            <p class="text-xs text-sage-muted">Open-Meteo forecast synced non-destructively to Firebase</p>
           </div>
         </div>
 
-        <!-- City Input + Prominent Green "Set Location" Button -->
+        <!-- City Input + Set Location + Refresh -->
         <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full lg:w-auto">
           <input
             id="location-input"
             type="text"
             value="Dhaka"
-            placeholder="Enter City in Bangladesh (e.g. Dhaka, Sirajganj, Sylhet)"
-            class="flex-1 lg:w-80 px-4 py-2.5 rounded-xl text-sm bg-garden-bg border border-emerald-200 text-garden-ink placeholder:text-slate-400 focus:outline-none focus:border-garden-emerald focus:ring-2 focus:ring-emerald-500/20"
+            placeholder="Enter city (e.g. Dhaka, Sirajganj)"
+            class="flex-1 lg:w-64 px-3.5 py-2.5 rounded-xl text-sm bg-sage-bg border border-sage-border text-sage-ink placeholder:text-slate-400 focus:outline-none focus:border-botanical focus:ring-2 focus:ring-emerald-700/15"
           />
           <button
             id="set-location-btn"
             type="button"
-            class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-garden-emerald hover:bg-garden-emeraldDark text-white shadow-emeraldGlow active:scale-[0.98] transition-all inline-flex items-center justify-center gap-2 shrink-0 cursor-pointer"
+            class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-botanical hover:bg-botanical-hover text-white shadow-btn active:scale-[0.98] transition-all inline-flex items-center justify-center gap-2 shrink-0 cursor-pointer"
           >
-            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/>
-              <circle cx="12" cy="10" r="3"/>
+            <span id="set-location-label">Set Location</span>
+          </button>
+          <button
+            id="refresh-weather-btn"
+            type="button"
+            class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-sage-panel hover:bg-botanical-soft text-sage-ink border border-sage-border transition-colors inline-flex items-center justify-center gap-1.5 shrink-0 cursor-pointer"
+            title="Refresh weather forecast"
+          >
+            <svg id="refresh-weather-icon" class="w-4 h-4 text-botanical" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+              <path d="M3 3v5h5" />
+              <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+              <path d="M16 16h5v5" />
             </svg>
-            <span id="set-location-btn-text">Set Location</span>
+            <span class="sm:hidden lg:inline">Refresh Weather</span>
           </button>
         </div>
       </div>
 
-      <!-- Quick-Select Bangladesh City Chips -->
+      <!-- Bangladesh Quick-Select City Chips -->
       <div class="flex flex-wrap items-center gap-2 pt-4 pb-5">
-        <span class="text-xs font-medium text-garden-muted mr-1">Popular in Bangladesh:</span>
-        <button type="button" data-city="Dhaka" class="city-chip px-3 py-1.5 rounded-full text-xs font-semibold bg-garden-mint hover:bg-garden-emerald hover:text-white text-garden-emeraldDark border border-garden-mintBorder transition-colors">Dhaka</button>
-        <button type="button" data-city="Sirajganj" class="city-chip px-3 py-1.5 rounded-full text-xs font-semibold bg-garden-mint hover:bg-garden-emerald hover:text-white text-garden-emeraldDark border border-garden-mintBorder transition-colors">Sirajganj</button>
-        <button type="button" data-city="Chattogram" class="city-chip px-3 py-1.5 rounded-full text-xs font-semibold bg-garden-mint hover:bg-garden-emerald hover:text-white text-garden-emeraldDark border border-garden-mintBorder transition-colors">Chattogram</button>
-        <button type="button" data-city="Rajshahi" class="city-chip px-3 py-1.5 rounded-full text-xs font-semibold bg-garden-mint hover:bg-garden-emerald hover:text-white text-garden-emeraldDark border border-garden-mintBorder transition-colors">Rajshahi</button>
-        <button type="button" data-city="Sylhet" class="city-chip px-3 py-1.5 rounded-full text-xs font-semibold bg-garden-mint hover:bg-garden-emerald hover:text-white text-garden-emeraldDark border border-garden-mintBorder transition-colors">Sylhet</button>
-        <button type="button" data-city="Khulna" class="city-chip px-3 py-1.5 rounded-full text-xs font-semibold bg-garden-mint hover:bg-garden-emerald hover:text-white text-garden-emeraldDark border border-garden-mintBorder transition-colors">Khulna</button>
+        <span class="text-xs font-medium text-sage-muted mr-1">Quick select:</span>
+        <button type="button" data-city="Dhaka" class="city-chip px-3 py-1 rounded-full text-xs font-semibold bg-sage-panel hover:bg-botanical hover:text-white text-sage-ink border border-sage-border transition-colors cursor-pointer">Dhaka</button>
+        <button type="button" data-city="Sirajganj" class="city-chip px-3 py-1 rounded-full text-xs font-semibold bg-sage-panel hover:bg-botanical hover:text-white text-sage-ink border border-sage-border transition-colors cursor-pointer">Sirajganj</button>
+        <button type="button" data-city="Chattogram" class="city-chip px-3 py-1 rounded-full text-xs font-semibold bg-sage-panel hover:bg-botanical hover:text-white text-sage-ink border border-sage-border transition-colors cursor-pointer">Chattogram</button>
+        <button type="button" data-city="Rajshahi" class="city-chip px-3 py-1 rounded-full text-xs font-semibold bg-sage-panel hover:bg-botanical hover:text-white text-sage-ink border border-sage-border transition-colors cursor-pointer">Rajshahi</button>
+        <button type="button" data-city="Sylhet" class="city-chip px-3 py-1 rounded-full text-xs font-semibold bg-sage-panel hover:bg-botanical hover:text-white text-sage-ink border border-sage-border transition-colors cursor-pointer">Sylhet</button>
+        <button type="button" data-city="Khulna" class="city-chip px-3 py-1 rounded-full text-xs font-semibold bg-sage-panel hover:bg-botanical hover:text-white text-sage-ink border border-sage-border transition-colors cursor-pointer">Khulna</button>
       </div>
 
-      <!-- Weather Metrics & Smart Advisory Grid -->
+      <!-- Weather Grid -->
       <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
-        <!-- City & Advisory Card -->
-        <div class="md:col-span-5 rounded-2xl bg-garden-mint/70 border border-garden-mintBorder p-4 flex flex-col justify-between">
+        <!-- Active City + Advisory Banner -->
+        <div class="md:col-span-5 rounded-2xl bg-sage-panel border border-sage-border p-4 flex flex-col justify-between">
           <div>
-            <span class="text-[11px] font-bold uppercase tracking-wider text-garden-emeraldDark/70">Active Location</span>
-            <h3 id="weather-city-name" class="text-xl font-extrabold text-garden-ink mt-1">Dhaka, Bangladesh</h3>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-sage-muted">Forecast Location</span>
+            <h3 id="weather-city" class="text-xl font-extrabold text-sage-ink mt-1">Dhaka, Bangladesh</h3>
           </div>
-
-          <div class="mt-4 pt-3 border-t border-emerald-200/70 space-y-2">
-            <div id="weather-advisory-badge" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-bold bg-white text-garden-emeraldDark border border-emerald-200 shadow-sm">
-              <span id="weather-advisory-dot" class="w-2 h-2 rounded-full bg-garden-emerald"></span>
-              <span id="weather-advisory-text">Checking weather...</span>
-            </div>
-            <p class="text-[11px] text-garden-muted">
-              Firebase <code class="font-mono bg-white/80 px-1.5 py-0.5 rounded border border-emerald-100 text-garden-emeraldDark">weather_status</code>:
-              <strong id="fb-weather-status" class="text-garden-ink ml-1">--</strong>
-            </p>
+          <div id="weather-advisory" class="mt-4 rounded-xl px-3.5 py-2.5 text-xs font-semibold bg-botanical-soft text-emerald-900 border border-sage-border flex items-center gap-2">
+            <span id="weather-advisory-dot" class="w-2 h-2 rounded-full bg-botanical shrink-0"></span>
+            <span id="weather-advisory-text">Checking live weather conditions...</span>
           </div>
         </div>
 
-        <!-- Outdoor Temp & Air Humidity -->
+        <!-- Outdoor Temp & Relative Humidity -->
         <div class="md:col-span-3 grid grid-cols-2 md:grid-cols-1 gap-3">
-          <div class="rounded-2xl bg-garden-bg border border-emerald-100 p-4 flex flex-col justify-center">
-            <span class="text-xs font-medium text-garden-muted">Outdoor Temp</span>
-            <div id="weather-temp" class="text-2xl sm:text-3xl font-extrabold text-garden-ink mt-1">--°C</div>
+          <div class="rounded-2xl bg-sage-bg border border-sage-border p-4">
+            <span class="text-xs font-medium text-sage-muted">Outdoor Temp</span>
+            <div id="weather-temp" class="text-2xl sm:text-3xl font-extrabold text-sage-ink mt-1">--°C</div>
           </div>
-          <div class="rounded-2xl bg-garden-bg border border-emerald-100 p-4 flex flex-col justify-center">
-            <span class="text-xs font-medium text-garden-muted">Air Humidity</span>
-            <div id="weather-humidity" class="text-2xl sm:text-3xl font-extrabold text-garden-ink mt-1">--%</div>
+          <div class="rounded-2xl bg-sage-bg border border-sage-border p-4">
+            <span class="text-xs font-medium text-sage-muted">Relative Humidity</span>
+            <div id="weather-humidity" class="text-2xl sm:text-3xl font-extrabold text-sage-ink mt-1">--%</div>
           </div>
         </div>
 
-        <!-- Rain Probability + Progress Bar -->
-        <div class="md:col-span-4 rounded-2xl bg-garden-bg border border-emerald-100 p-4 flex flex-col justify-between">
+        <!-- Rain Probability + Visual Progress Bar -->
+        <div class="md:col-span-4 rounded-2xl bg-sage-bg border border-sage-border p-4 flex flex-col justify-between">
           <div class="flex items-start justify-between gap-2">
             <div>
-              <span class="text-xs font-medium text-garden-muted">Rain Probability (Current Hour)</span>
-              <div id="weather-rain-prob" class="text-3xl font-extrabold text-garden-emerald mt-1">--%</div>
+              <span class="text-xs font-medium text-sage-muted">Rain Probability (Now)</span>
+              <div id="weather-rain-prob" class="text-3xl font-extrabold text-botanical mt-1">--%</div>
             </div>
-            <span id="weather-rain-mm" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-emerald-100 text-garden-muted">
+            <span id="weather-precip" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-sage-border text-sage-muted">
               0.0 mm
             </span>
           </div>
 
           <div class="mt-4">
             <div class="flex items-center justify-between text-[11px] font-semibold mb-1.5">
-              <span class="text-garden-muted">Threshold: 50%</span>
-              <span id="rain-prob-level" class="text-garden-emeraldDark">Low Chance</span>
+              <span class="text-sage-muted">Skip threshold: 50%</span>
+              <span id="weather-rain-label" class="text-botanical">Low Chance</span>
             </div>
-            <div class="w-full h-3 bg-white rounded-full overflow-hidden border border-emerald-200/80">
-              <div id="rain-prob-bar" class="h-full bg-garden-emerald rounded-full transition-all duration-500" style="width: 0%;"></div>
+            <div class="w-full h-3 bg-white rounded-full overflow-hidden border border-sage-border">
+              <div id="weather-rain-bar" class="h-full bg-botanical rounded-full transition-all duration-500" style="width: 0%;"></div>
             </div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- LOWER DASHBOARD GRID -->
+    <!-- =========================================================
+         LOWER DASHBOARD GRID
+    ========================================================== -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
 
       <!-- LEFT COLUMN (7 cols): Servo Control + Watering Duration -->
       <div class="lg:col-span-7 space-y-6">
 
-        <!-- 2. LIVE MG996R SERVO VALVE CONTROL CARD -->
-        <section class="bg-white border border-emerald-100 rounded-3xl p-5 sm:p-6 shadow-card">
+        <!-- 4. MG996R SERVO VALVE CONTROL CARD (CRITICAL DESIGN) -->
+        <section class="bg-white border border-sage-border rounded-3xl p-5 sm:p-6 shadow-card">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
             <div class="flex items-center gap-2.5">
-              <div class="w-9 h-9 rounded-xl bg-garden-mint text-garden-emerald flex items-center justify-center border border-garden-mintBorder">
+              <div class="w-9 h-9 rounded-xl bg-botanical-soft border border-sage-border text-botanical flex items-center justify-center shrink-0">
                 <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/>
+                  <path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z" />
                 </svg>
               </div>
               <div>
-                <h2 class="text-base sm:text-lg font-bold text-garden-ink">MG996R Servo Valve Control</h2>
-                <p class="text-xs text-garden-muted">Direct actuator command · GPIO 13</p>
+                <h2 class="text-base sm:text-lg font-bold text-sage-ink">MG996R Servo Valve Control</h2>
+                <p class="text-xs text-sage-muted">Real-time rotary actuator command</p>
               </div>
             </div>
 
-            <span id="servo-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 border border-slate-200">
-              <span id="servo-badge-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
-              <span id="servo-badge-text">0° CLOSED</span>
+            <span id="valve-status-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-600 border border-slate-200">
+              <span id="valve-status-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+              <span id="valve-status-text">CLOSED</span>
             </span>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 items-center">
-            <!-- Animated SVG Servo Gauge -->
-            <div class="flex flex-col items-center justify-center bg-garden-bg border border-emerald-100 rounded-2xl p-4">
-              <svg viewBox="0 0 200 120" class="w-full max-w-[220px] overflow-visible">
-                <!-- Track Arc -->
-                <path d="M 30 100 A 70 70 0 0 1 170 100" fill="none" stroke="#d1fae5" stroke-width="14" stroke-linecap="round"/>
-                <!-- Active 0° to 60° Arc -->
-                <path id="servo-active-arc" d="M 30 100 A 70 70 0 0 1 135 39.4" fill="none" stroke="#059669" stroke-width="14" stroke-linecap="round" stroke-dasharray="150" stroke-dashoffset="150" class="transition-all duration-700 ease-out"/>
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-6 items-center">
+            <!-- Animated 0–180° SVG Gauge -->
+            <div class="sm:col-span-6 flex flex-col items-center justify-center bg-sage-bg border border-sage-border rounded-2xl p-4">
+              <svg viewBox="0 0 200 124" class="w-full max-w-[230px] overflow-visible" aria-label="Servo Valve Position Gauge">
+                <!-- Background Semi-Circle Track (0° to 180°) -->
+                <path d="M 28 104 A 72 72 0 0 1 172 104" fill="none" stroke="#d7e7db" stroke-width="14" stroke-linecap="round" />
+                <!-- Active Arc (total length ~ 226.2) -->
+                <path id="servo-arc-active" d="M 28 104 A 72 72 0 0 1 172 104" fill="none" stroke="#15803d" stroke-width="14" stroke-linecap="round" stroke-dasharray="226.2" stroke-dashoffset="226.2" />
 
-                <!-- Labels -->
-                <text x="16" y="114" class="text-[11px] font-bold fill-slate-500">0°</text>
-                <text x="136" y="30" class="text-[11px] font-bold fill-emerald-700">60°</text>
-                <text x="168" y="114" class="text-[10px] font-medium fill-slate-400">90°</text>
+                <!-- Degree Scale Ticks -->
+                <text x="12" y="118" class="text-[10px] font-bold fill-slate-500">0°</text>
+                <text x="92" y="20" class="text-[10px] font-bold fill-slate-500">90°</text>
+                <text x="170" y="118" class="text-[10px] font-bold fill-slate-500">180°</text>
 
-                <!-- Needle -->
-                <g id="servo-needle-group" style="transform: rotate(-90deg);">
-                  <line x1="100" y1="100" x2="100" y2="42" stroke="#0f2419" stroke-width="4" stroke-linecap="round"/>
-                  <circle cx="100" cy="100" r="7" fill="#059669" stroke="#ffffff" stroke-width="2.5"/>
+                <!-- Rotating Indicator Arm -->
+                <g id="servo-arm-group" style="transform: rotate(-90deg);">
+                  <line x1="100" y1="104" x2="100" y2="42" stroke="#122a1c" stroke-width="4.5" stroke-linecap="round" />
+                  <circle cx="100" cy="104" r="7.5" fill="#15803d" stroke="#ffffff" stroke-width="2.5" />
                 </g>
               </svg>
+
               <div class="mt-2 text-center">
-                <div id="servo-angle-readout" class="text-2xl font-extrabold text-garden-ink">0°</div>
-                <div id="servo-angle-sub" class="text-xs font-medium text-garden-muted">Valve Closed · Standby</div>
+                <p id="servo-target-readout" class="text-sm sm:text-base font-extrabold text-sage-ink">Target Position: 0°</p>
+                <p id="servo-target-sub" class="text-xs font-medium text-sage-muted mt-0.5">Valve Closed · Standby</p>
               </div>
             </div>
 
-            <!-- Two Clear Buttons: OPEN VALVE (60°) & CLOSE VALVE (0°) -->
-            <div class="flex flex-col justify-center space-y-3">
-              <p class="text-xs sm:text-sm text-garden-muted leading-relaxed">
-                Control your rooftop irrigation valve in real time. ESP32 polls <code id="servo-db-path" class="font-mono text-[11px] bg-garden-mint px-1.5 py-0.5 rounded text-garden-emeraldDark">/user/A4CF128B3E01/servo_status</code> every 2 seconds.
+            <!-- Two Clean Control Buttons (NO degree numbers in button labels!) -->
+            <div class="sm:col-span-6 flex flex-col justify-center space-y-3">
+              <p class="text-xs text-sage-muted leading-relaxed">
+                Updates <code id="servo-path-label" class="font-mono text-[11px] bg-sage-panel px-1.5 py-0.5 rounded border border-sage-border text-sage-ink">/user/A4CF128B3E01/servo_status</code> directly in Firebase.
               </p>
 
-              <button id="open-valve-btn" type="button" class="w-full py-3.5 px-4 rounded-2xl font-bold text-sm text-white bg-garden-emerald hover:bg-garden-emeraldDark shadow-emeraldGlow active:scale-[0.98] transition-all flex items-center justify-center gap-2 cursor-pointer">
-                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/>
+              <button
+                id="open-valve-btn"
+                type="button"
+                class="w-full py-3.5 px-4 rounded-2xl font-bold text-sm tracking-wide transition-all flex items-center justify-center gap-2 cursor-pointer border"
+              >
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z" />
                 </svg>
-                <span>OPEN VALVE (60°)</span>
+                <span>OPEN VALVE</span>
               </button>
 
-              <button id="close-valve-btn" type="button" class="w-full py-3.5 px-4 rounded-2xl font-bold text-sm text-garden-emeraldDark bg-garden-mint hover:bg-emerald-100 border border-emerald-200 active:scale-[0.98] transition-all flex items-center justify-center gap-2 cursor-pointer">
-                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-                  <circle cx="12" cy="12" r="10"/><path d="m15 9-6 6M9 9l6 6"/>
+              <button
+                id="close-valve-btn"
+                type="button"
+                class="w-full py-3.5 px-4 rounded-2xl font-bold text-sm tracking-wide transition-all flex items-center justify-center gap-2 cursor-pointer border"
+              >
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10" /><path d="m15 9-6 6M9 9l6 6" />
                 </svg>
-                <span>CLOSE VALVE (0°)</span>
+                <span>CLOSE VALVE</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- COMPACT SERVO ANGLE SETTINGS PANEL INSIDE THE SAME CARD -->
+          <div class="mt-6 rounded-2xl bg-[#f2f8f3] border border-[#d7e7db] p-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div class="flex items-center gap-2">
+                <svg class="w-4 h-4 text-botanical shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="3" />
+                  <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" />
+                </svg>
+                <h3 class="text-xs sm:text-sm font-bold text-sage-ink">Angle Configuration (0°–180°)</h3>
+              </div>
+
+              <!-- Inline Saved Badge -->
+              <span id="angle-saved-inline" class="hidden px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-botanical-soft text-botanical border border-sage-border">
+                Saved ✓
+              </span>
+            </div>
+
+            <div class="flex flex-col sm:flex-row sm:items-end gap-3">
+              <div class="grid grid-cols-2 gap-3 flex-1">
+                <div>
+                  <label for="close-angle-input" class="block text-[11px] font-semibold text-sage-muted mb-1">Close (OFF) °</label>
+                  <input
+                    id="close-angle-input"
+                    type="number"
+                    min="0"
+                    max="180"
+                    step="1"
+                    value="0"
+                    class="w-full px-3 py-2 rounded-xl text-sm font-bold bg-white border border-sage-border text-sage-ink focus:outline-none focus:border-botanical focus:ring-2 focus:ring-emerald-700/15"
+                  />
+                </div>
+                <div>
+                  <label for="open-angle-input" class="block text-[11px] font-semibold text-sage-muted mb-1">Open (ON) °</label>
+                  <input
+                    id="open-angle-input"
+                    type="number"
+                    min="0"
+                    max="180"
+                    step="1"
+                    value="90"
+                    class="w-full px-3 py-2 rounded-xl text-sm font-bold bg-white border border-sage-border text-sage-ink focus:outline-none focus:border-botanical focus:ring-2 focus:ring-emerald-700/15"
+                  />
+                </div>
+              </div>
+
+              <button
+                id="save-angles-btn"
+                type="button"
+                class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-botanical hover:bg-botanical-hover text-white shadow-xs active:scale-[0.98] transition-all shrink-0 cursor-pointer"
+              >
+                Save Angles
               </button>
             </div>
           </div>
         </section>
 
-        <!-- 3. WATERING DURATION CARD -->
-        <section class="bg-white border border-emerald-100 rounded-3xl p-5 sm:p-6 shadow-card">
+        <!-- 5. WATERING DURATION CARD -->
+        <section class="bg-white border border-sage-border rounded-3xl p-5 sm:p-6 shadow-card">
           <div class="flex items-center justify-between gap-2 mb-5">
             <div class="flex items-center gap-2.5">
-              <div class="w-9 h-9 rounded-xl bg-garden-mint text-garden-emerald flex items-center justify-center border border-garden-mintBorder">
+              <div class="w-9 h-9 rounded-xl bg-botanical-soft border border-sage-border text-botanical flex items-center justify-center shrink-0">
                 <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+                  <circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" />
                 </svg>
               </div>
               <div>
-                <h2 class="text-base sm:text-lg font-bold text-garden-ink">Watering Duration</h2>
-                <p class="text-xs text-garden-muted">Set run time per watering cycle (minutes)</p>
+                <h2 class="text-base sm:text-lg font-bold text-sage-ink">Watering Duration</h2>
+                <p class="text-xs text-sage-muted">Active run time per watering cycle</p>
               </div>
             </div>
-            <span id="duration-saved-badge" class="px-3 py-1 rounded-full text-xs font-semibold bg-garden-mint text-garden-emeraldDark border border-garden-mintBorder">
+            <span id="duration-saved-pill" class="px-3 py-1 rounded-full text-xs font-semibold bg-sage-panel text-sage-ink border border-sage-border">
               Saved: 5 min
             </span>
           </div>
 
           <div class="space-y-4">
             <div class="flex items-center gap-4">
-              <input id="duration-slider" type="range" min="1" max="30" value="5" class="garden-slider flex-1" />
-              <div class="flex items-center gap-1.5 bg-garden-bg border border-emerald-200 rounded-xl px-3 py-2">
-                <input id="duration-input" type="number" min="1" max="30" value="5" class="w-12 bg-transparent text-center font-bold text-base text-garden-ink focus:outline-none" />
-                <span class="text-xs font-semibold text-garden-muted">min</span>
+              <input id="duration-slider" type="range" min="1" max="30" value="5" class="sage-slider flex-1" />
+              <div class="flex items-center gap-1.5 bg-sage-bg border border-sage-border rounded-xl px-3 py-2">
+                <input id="duration-input" type="number" min="1" max="30" value="5" class="w-12 bg-transparent text-center font-bold text-base text-sage-ink focus:outline-none" />
+                <span class="text-xs font-semibold text-sage-muted">min</span>
               </div>
             </div>
 
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
               <div class="flex flex-wrap items-center gap-2">
-                <span class="text-xs text-garden-muted mr-1">Presets:</span>
-                <button type="button" data-mins="2" class="preset-dur-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-garden-mint hover:bg-garden-emerald hover:text-white text-garden-emeraldDark border border-garden-mintBorder transition-colors">2 min</button>
-                <button type="button" data-mins="5" class="preset-dur-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-garden-mint hover:bg-garden-emerald hover:text-white text-garden-emeraldDark border border-garden-mintBorder transition-colors">5 min</button>
-                <button type="button" data-mins="10" class="preset-dur-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-garden-mint hover:bg-garden-emerald hover:text-white text-garden-emeraldDark border border-garden-mintBorder transition-colors">10 min</button>
-                <button type="button" data-mins="15" class="preset-dur-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-garden-mint hover:bg-garden-emerald hover:text-white text-garden-emeraldDark border border-garden-mintBorder transition-colors">15 min</button>
+                <span class="text-xs text-sage-muted mr-1">Presets:</span>
+                <button type="button" data-mins="2" class="preset-dur-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-sage-panel hover:bg-botanical hover:text-white text-sage-ink border border-sage-border transition-colors cursor-pointer">2m</button>
+                <button type="button" data-mins="5" class="preset-dur-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-sage-panel hover:bg-botanical hover:text-white text-sage-ink border border-sage-border transition-colors cursor-pointer">5m</button>
+                <button type="button" data-mins="10" class="preset-dur-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-sage-panel hover:bg-botanical hover:text-white text-sage-ink border border-sage-border transition-colors cursor-pointer">10m</button>
+                <button type="button" data-mins="15" class="preset-dur-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-sage-panel hover:bg-botanical hover:text-white text-sage-ink border border-sage-border transition-colors cursor-pointer">15m</button>
               </div>
 
-              <button id="save-duration-btn" type="button" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-garden-emerald hover:bg-garden-emeraldDark text-white shadow-sm active:scale-[0.98] transition-all inline-flex items-center justify-center gap-2">
-                <span>Save Duration</span>
+              <button id="save-duration-btn" type="button" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-botanical hover:bg-botanical-hover text-white shadow-xs active:scale-[0.98] transition-all inline-flex items-center justify-center cursor-pointer">
+                Save Duration
               </button>
             </div>
           </div>
@@ -416,23 +550,24 @@
 
       <!-- RIGHT COLUMN (5 cols): Timed Watering Schedules -->
       <div class="lg:col-span-5">
-        <section class="bg-white border border-emerald-100 rounded-3xl p-5 sm:p-6 shadow-card h-full flex flex-col">
+        <!-- 6. TIMED WATERING SCHEDULES CARD -->
+        <section class="bg-white border border-sage-border rounded-3xl p-5 sm:p-6 shadow-card h-full flex flex-col">
           <div class="flex items-center justify-between gap-2 mb-4">
             <div class="flex items-center gap-2.5">
-              <div class="w-9 h-9 rounded-xl bg-garden-mint text-garden-emerald flex items-center justify-center border border-garden-mintBorder">
+              <div class="w-9 h-9 rounded-xl bg-botanical-soft border border-sage-border text-botanical flex items-center justify-center shrink-0">
                 <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <rect width="18" height="18" x="3" y="4" rx="2" ry="2"/>
-                  <line x1="16" x2="16" y1="2" y2="6"/>
-                  <line x1="8" x2="8" y1="2" y2="6"/>
-                  <line x1="3" x2="21" y1="10" y2="10"/>
+                  <rect width="18" height="18" x="3" y="4" rx="2" ry="2" />
+                  <line x1="16" x2="16" y1="2" y2="6" />
+                  <line x1="8" x2="8" y1="2" y2="6" />
+                  <line x1="3" x2="21" y1="10" y2="10" />
                 </svg>
               </div>
               <div>
-                <h2 class="text-base sm:text-lg font-bold text-garden-ink">Timed Watering Schedules</h2>
-                <p class="text-xs text-garden-muted">Daily 12h AM/PM schedule slots</p>
+                <h2 class="text-base sm:text-lg font-bold text-sage-ink">Timed Watering Schedules</h2>
+                <p class="text-xs text-sage-muted">Sorted chronologically (12h AM/PM)</p>
               </div>
             </div>
-            <span id="schedule-count-badge" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-garden-mint text-garden-emeraldDark border border-garden-mintBorder">
+            <span id="schedule-count-pill" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-sage-panel text-sage-ink border border-sage-border">
               0 active
             </span>
           </div>
@@ -443,19 +578,19 @@
               id="new-schedule-time"
               type="time"
               required
-              class="flex-1 px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-garden-bg border border-emerald-200 text-garden-ink focus:outline-none focus:border-garden-emerald focus:ring-2 focus:ring-emerald-500/20"
+              class="flex-1 px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-sage-bg border border-sage-border text-sage-ink focus:outline-none focus:border-botanical focus:ring-2 focus:ring-emerald-700/15"
             />
             <button
               type="submit"
-              class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-garden-emerald hover:bg-garden-emeraldDark text-white shadow-sm active:scale-[0.98] transition-all shrink-0 cursor-pointer"
+              class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-botanical hover:bg-botanical-hover text-white shadow-xs active:scale-[0.98] transition-all shrink-0 cursor-pointer"
             >
               + Add Time
             </button>
           </form>
 
-          <!-- Soft-Green Pill Cards Container -->
-          <div id="schedule-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-2.5 content-start flex-1">
-            <div class="col-span-full text-center py-8 text-xs text-garden-muted bg-garden-bg rounded-2xl border border-dashed border-emerald-200">
+          <!-- Schedule Pill Cards -->
+          <div id="schedule-list" class="space-y-2.5 flex-1">
+            <div class="text-center py-8 text-xs text-sage-muted bg-sage-bg rounded-2xl border border-dashed border-sage-border">
               Loading schedules...
             </div>
           </div>
@@ -465,10 +600,10 @@
     </div>
   </main>
 
-  <!-- Toast Container -->
+  <!-- Toast Notification Container (Bottom-Right) -->
   <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
 
-  <!-- Firebase Modular SDK v10.12.2 & App Logic -->
+  <!-- Firebase Modular SDK v10.12.2 -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import {
@@ -477,13 +612,12 @@
       onValue,
       set,
       update,
-      remove,
       off
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
-    // ==========================================
-    // 1. Firebase Initialization
-    // ==========================================
+    // =========================================================
+    // 1. EXACT Firebase Configuration
+    // =========================================================
     const firebaseConfig = {
       apiKey: "AIzaSyD_I9gKDrE_nA8KGK1p8myCGDWV7k7LVFQ",
       authDomain: "rdbd-watering-system.firebaseapp.com",
@@ -491,87 +625,101 @@
       projectId: "rdbd-watering-system",
       storageBucket: "rdbd-watering-system.firebasestorage.app",
       messagingSenderId: "375229615892",
-      appId: "1:375229615892:web:dcf5ea34e6f5f0dcb77c01"
+      appId: "1:375229615892:web:dcf5ea34e6f5f0dcb77c01",
+      measurementId: "G-YJXP92MWHS"
     };
 
     const app = initializeApp(firebaseConfig);
     const db = getDatabase(app);
 
-    // ==========================================
-    // 2. State
-    // ==========================================
+    // =========================================================
+    // 2. Application State
+    // =========================================================
     const DEFAULT_DEVICE_ID = "A4CF128B3E01";
     let currentDeviceId = localStorage.getItem("sri_device_id") || DEFAULT_DEVICE_ID;
-    let knownDevices = new Set([currentDeviceId]);
+    const knownDevices = new Set([currentDeviceId]);
     let activeDeviceRef = null;
-    let currentSchedules = {};
+
+    let servoIsOpen = false;
+    let servoOpenAngle = 90;
+    let servoCloseAngle = 0;
+
+    let scheduleListItems = []; // Array of 12h strings e.g. ["09:30 AM", "05:30 PM"]
+    let editingIndex = null;
+
     let activeLocation = localStorage.getItem("sri_city") || "Dhaka";
-    let initialWeatherLoaded = false;
+    let weatherFetchedForDevice = null;
 
-    // ==========================================
-    // 3. DOM Elements
-    // ==========================================
-    const fbStatusPill = document.getElementById("fb-status-pill");
-    const fbStatusDot = document.getElementById("fb-status-dot");
-    const fbStatusText = document.getElementById("fb-status-text");
-    const noticeBanner = document.getElementById("notice-banner");
-    const noticeBannerMsg = document.getElementById("notice-banner-msg");
-
+    // =========================================================
+    // 3. DOM References
+    // =========================================================
     const deviceSelect = document.getElementById("device-select");
-    const customDeviceBar = document.getElementById("custom-device-bar");
-    const customDeviceInput = document.getElementById("custom-device-input");
-    const heartbeatText = document.getElementById("heartbeat-text");
+    const manualIdBar = document.getElementById("manual-id-bar");
+    const manualIdInput = document.getElementById("manual-id-input");
+    const fallbackBanner = document.getElementById("fallback-banner");
+    const fallbackBannerMsg = document.getElementById("fallback-banner-msg");
+
+    const statChipId = document.getElementById("stat-chip-id");
+    const statUptime = document.getElementById("stat-uptime");
+    const statWeather = document.getElementById("stat-weather");
+    const statDuration = document.getElementById("stat-duration");
 
     const locationInput = document.getElementById("location-input");
     const setLocationBtn = document.getElementById("set-location-btn");
-    const setLocationBtnText = document.getElementById("set-location-btn-text");
-    const weatherCityName = document.getElementById("weather-city-name");
+    const setLocationLabel = document.getElementById("set-location-label");
+    const refreshWeatherBtn = document.getElementById("refresh-weather-btn");
+    const refreshWeatherIcon = document.getElementById("refresh-weather-icon");
+    const weatherCity = document.getElementById("weather-city");
     const weatherTemp = document.getElementById("weather-temp");
     const weatherHumidity = document.getElementById("weather-humidity");
     const weatherRainProb = document.getElementById("weather-rain-prob");
-    const weatherRainMm = document.getElementById("weather-rain-mm");
-    const rainProbBar = document.getElementById("rain-prob-bar");
-    const rainProbLevel = document.getElementById("rain-prob-level");
-    const weatherAdvisoryBadge = document.getElementById("weather-advisory-badge");
+    const weatherPrecip = document.getElementById("weather-precip");
+    const weatherRainBar = document.getElementById("weather-rain-bar");
+    const weatherRainLabel = document.getElementById("weather-rain-label");
+    const weatherAdvisory = document.getElementById("weather-advisory");
     const weatherAdvisoryDot = document.getElementById("weather-advisory-dot");
     const weatherAdvisoryText = document.getElementById("weather-advisory-text");
-    const fbWeatherStatus = document.getElementById("fb-weather-status");
 
-    const servoBadge = document.getElementById("servo-badge");
-    const servoBadgeDot = document.getElementById("servo-badge-dot");
-    const servoBadgeText = document.getElementById("servo-badge-text");
-    const servoNeedleGroup = document.getElementById("servo-needle-group");
-    const servoActiveArc = document.getElementById("servo-active-arc");
-    const servoAngleReadout = document.getElementById("servo-angle-readout");
-    const servoAngleSub = document.getElementById("servo-angle-sub");
-    const servoDbPath = document.getElementById("servo-db-path");
+    const servoArmGroup = document.getElementById("servo-arm-group");
+    const servoArcActive = document.getElementById("servo-arc-active");
+    const servoTargetReadout = document.getElementById("servo-target-readout");
+    const servoTargetSub = document.getElementById("servo-target-sub");
+    const servoPathLabel = document.getElementById("servo-path-label");
+    const valveStatusBadge = document.getElementById("valve-status-badge");
+    const valveStatusDot = document.getElementById("valve-status-dot");
+    const valveStatusText = document.getElementById("valve-status-text");
     const openValveBtn = document.getElementById("open-valve-btn");
     const closeValveBtn = document.getElementById("close-valve-btn");
 
+    const closeAngleInput = document.getElementById("close-angle-input");
+    const openAngleInput = document.getElementById("open-angle-input");
+    const saveAnglesBtn = document.getElementById("save-angles-btn");
+    const angleSavedInline = document.getElementById("angle-saved-inline");
+
     const durationSlider = document.getElementById("duration-slider");
     const durationInput = document.getElementById("duration-input");
-    const durationSavedBadge = document.getElementById("duration-saved-badge");
+    const durationSavedPill = document.getElementById("duration-saved-pill");
     const saveDurationBtn = document.getElementById("save-duration-btn");
 
     const addScheduleForm = document.getElementById("add-schedule-form");
     const newScheduleTime = document.getElementById("new-schedule-time");
-    const scheduleList = document.getElementById("schedule-list");
-    const scheduleCountBadge = document.getElementById("schedule-count-badge");
+    const scheduleListEl = document.getElementById("schedule-list");
+    const scheduleCountPill = document.getElementById("schedule-count-pill");
 
-    // ==========================================
-    // 4. Utilities
-    // ==========================================
+    // =========================================================
+    // 4. Utility Functions
+    // =========================================================
     function showToast(message, type = "success") {
       const container = document.getElementById("toast-container");
       const toast = document.createElement("div");
-      const isAmber = type === "notice";
+      const isNotice = type === "notice";
       toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-2xl shadow-lg border text-xs sm:text-sm font-semibold transition-all duration-300 translate-y-2 opacity-0 ${
-        isAmber
+        isNotice
           ? "bg-amber-50 border-amber-200 text-amber-900"
-          : "bg-white border-emerald-200 text-garden-emeraldDark"
+          : "bg-white border-sage-border text-sage-ink"
       }`;
       toast.innerHTML = `
-        <span class="w-2 h-2 rounded-full shrink-0 ${isAmber ? "bg-amber-500" : "bg-garden-emerald"}"></span>
+        <span class="w-2 h-2 rounded-full shrink-0 ${isNotice ? "bg-amber-500" : "bg-botanical"}"></span>
         <span>${message}</span>
       `;
       container.appendChild(toast);
@@ -579,12 +727,54 @@
       setTimeout(() => {
         toast.classList.add("translate-y-2", "opacity-0");
         setTimeout(() => toast.remove(), 300);
-      }, 3000);
+      }, 3200);
     }
 
-    function showNotice(msg) {
-      noticeBannerMsg.textContent = msg;
-      noticeBanner.classList.remove("hidden");
+    function showBanner(msg) {
+      fallbackBannerMsg.textContent = msg;
+      fallbackBanner.classList.remove("hidden");
+    }
+
+    function setConnectionPills(isConnected) {
+      const pills = [
+        document.getElementById("conn-pill-desktop"),
+        document.getElementById("conn-pill-mobile")
+      ];
+      pills.forEach((pill) => {
+        if (!pill) return;
+        const dot = pill.querySelector(".conn-dot");
+        const text = pill.querySelector(".conn-text");
+        if (isConnected) {
+          pill.className = pill.id === "conn-pill-mobile"
+            ? "md:hidden inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-botanical-soft text-emerald-900 border border-sage-border"
+            : "hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-botanical-soft text-emerald-900 border border-sage-border transition-colors";
+          dot.className = "conn-dot w-2 h-2 rounded-full bg-botanical animate-pulse";
+          text.textContent = "System Sync Active";
+        } else {
+          pill.className = pill.id === "conn-pill-mobile"
+            ? "md:hidden inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200"
+            : "hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 transition-colors";
+          dot.className = "conn-dot w-2 h-2 rounded-full bg-amber-500 animate-pulse";
+          text.textContent = "Connecting...";
+        }
+      });
+    }
+
+    function formatUptime(sec) {
+      if (typeof sec !== "number" || isNaN(sec)) return "--";
+      const s = Math.max(0, Math.floor(sec));
+      const h = Math.floor(s / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      const rem = s % 60;
+      if (h > 0) return `${h}h ${m}m ${rem}s`;
+      if (m > 0) return `${m}m ${rem}s`;
+      return `${rem}s`;
+    }
+
+    function clampAngle(val, fallback) {
+      const n = parseInt(val, 10);
+      if (isNaN(n)) return fallback;
+      return Math.min(180, Math.max(0, n));
     }
 
     function format24hTo12h(time24) {
@@ -595,45 +785,67 @@
       return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")} ${period}`;
     }
 
-    function formatUptime(seconds) {
-      if (typeof seconds !== "number" || isNaN(seconds)) return "Uptime: --";
-      if (seconds < 60) return `Uptime: ${seconds}s`;
-      const mins = Math.floor(seconds / 60);
-      if (mins < 60) return `Uptime: ${mins}m ${seconds % 60}s`;
-      const hrs = Math.floor(mins / 60);
-      return `Uptime: ${hrs}h ${mins % 60}m`;
+    function parse12hToMinutes(str) {
+      if (!str || typeof str !== "string") return 0;
+      const match = str.trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
+      if (!match) return 0;
+      let h = parseInt(match[1], 10);
+      const m = parseInt(match[2], 10);
+      const period = match[3].toUpperCase();
+      if (period === "PM" && h !== 12) h += 12;
+      if (period === "AM" && h === 12) h = 0;
+      return h * 60 + m;
     }
 
-    // ==========================================
+    function parse12hTo24h(str) {
+      const mins = parse12hToMinutes(str);
+      const h = Math.floor(mins / 60);
+      const m = mins % 60;
+      return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+    }
+
+    function normalizeSchedules(raw) {
+      if (!raw) return [];
+      const vals = Array.isArray(raw) ? raw : Object.values(raw);
+      return vals
+        .filter((v) => typeof v === "string" && v.trim() !== "")
+        .map((v) => v.trim())
+        .sort((a, b) => parse12hToMinutes(a) - parse12hToMinutes(b));
+    }
+
+    function toIndexedScheduleObject(arr) {
+      const sorted = [...arr].sort((a, b) => parse12hToMinutes(a) - parse12hToMinutes(b));
+      const obj = {};
+      sorted.forEach((timeStr, idx) => {
+        obj[`schedule_${idx + 1}`] = timeStr;
+      });
+      return obj;
+    }
+
+    // =========================================================
     // 5. Firebase Connection & Device Discovery
-    // ==========================================
+    // =========================================================
     onValue(ref(db, ".info/connected"), (snap) => {
-      const connected = snap.val() === true;
-      if (connected) {
-        fbStatusPill.className = "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-garden-mint text-garden-emeraldDark border border-garden-mintBorder transition-colors";
-        fbStatusDot.className = "w-2 h-2 rounded-full bg-garden-emerald animate-pulse";
-        fbStatusText.textContent = "System Sync Active";
-      } else {
-        fbStatusPill.className = "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 transition-colors";
-        fbStatusDot.className = "w-2 h-2 rounded-full bg-amber-500 animate-pulse";
-        fbStatusText.textContent = "Connecting to Firebase...";
-      }
+      setConnectionPills(snap.val() === true);
     });
 
-    onValue(ref(db, "user"), (snapshot) => {
-      const data = snapshot.val();
-      if (data && typeof data === "object") {
-        const ids = Object.keys(data);
-        ids.forEach((id) => knownDevices.add(id));
-        if (!localStorage.getItem("sri_device_id") && ids.length > 0 && !ids.includes(currentDeviceId)) {
-          currentDeviceId = ids[0];
-          attachDeviceListener(currentDeviceId);
+    onValue(
+      ref(db, "user"),
+      (snapshot) => {
+        const data = snapshot.val();
+        if (data && typeof data === "object") {
+          const ids = Object.keys(data);
+          ids.forEach((id) => knownDevices.add(id));
+          if (!localStorage.getItem("sri_device_id") && ids.length > 0 && !ids.includes(currentDeviceId)) {
+            attachDeviceListener(ids[0], true);
+          }
         }
+        renderDeviceDropdown();
+      },
+      (err) => {
+        showBanner(`Could not read device list from /user (${err.code || err.message}).`);
       }
-      renderDeviceDropdown();
-    }, (err) => {
-      showNotice(`Unable to read device list from Firebase (${err.code || err.message}).`);
-    });
+    );
 
     function renderDeviceDropdown() {
       deviceSelect.innerHTML = "";
@@ -646,160 +858,285 @@
       });
     }
 
-    // ==========================================
+    // =========================================================
     // 6. Selected Device Listener
-    // ==========================================
-    function attachDeviceListener(deviceId) {
+    // =========================================================
+    function attachDeviceListener(deviceId, forceSyncInputs = false) {
       if (activeDeviceRef) off(activeDeviceRef);
 
       currentDeviceId = deviceId;
       localStorage.setItem("sri_device_id", deviceId);
-      servoDbPath.textContent = `/user/${deviceId}/servo_status`;
+      statChipId.textContent = deviceId;
+      servoPathLabel.textContent = `/user/${deviceId}/servo_status`;
       renderDeviceDropdown();
 
       activeDeviceRef = ref(db, `user/${deviceId}`);
-      onValue(activeDeviceRef, (snapshot) => {
-        const data = snapshot.val() || {};
+      onValue(
+        activeDeviceRef,
+        (snapshot) => {
+          const data = snapshot.val() || {};
 
-        // Servo Status
-        updateServoUI(Boolean(data.servo_status));
+          // 1. Servo angles (graceful defaults: open=90, close=0)
+          const dbOpen = data.servo_open_angle !== undefined ? clampAngle(data.servo_open_angle, 90) : 90;
+          const dbClose = data.servo_close_angle !== undefined ? clampAngle(data.servo_close_angle, 0) : 0;
+          servoOpenAngle = dbOpen;
+          servoCloseAngle = dbClose;
 
-        // Watering Time
-        if (typeof data.watering_time === "number") {
-          const clamped = Math.min(30, Math.max(1, data.watering_time));
-          durationSlider.value = clamped;
-          durationInput.value = clamped;
-          durationSavedBadge.textContent = `Saved: ${data.watering_time} min`;
+          // Only update inputs if NOT focused or when switching Chip IDs
+          if (forceSyncInputs || document.activeElement !== openAngleInput) {
+            openAngleInput.value = servoOpenAngle;
+          }
+          if (forceSyncInputs || document.activeElement !== closeAngleInput) {
+            closeAngleInput.value = servoCloseAngle;
+          }
+          forceSyncInputs = false;
+
+          // 2. Servo status
+          servoIsOpen = Boolean(data.servo_status);
+          updateServoUI();
+
+          // 3. Uptime
+          statUptime.textContent = formatUptime(data.last_seen_sec);
+
+          // 4. Weather Status
+          statWeather.textContent = data.weather_status || "--";
+
+          // 5. Watering Duration
+          if (typeof data.watering_time === "number" && !isNaN(data.watering_time)) {
+            const clampedDur = Math.min(30, Math.max(1, Math.round(data.watering_time)));
+            durationSlider.value = clampedDur;
+            if (document.activeElement !== durationInput) {
+              durationInput.value = clampedDur;
+            }
+            durationSavedPill.textContent = `Saved: ${data.watering_time} min`;
+            statDuration.textContent = `${data.watering_time} min`;
+          }
+
+          // 6. Location & auto-fetch weather once per device load
+          if (data.location && typeof data.location === "string" && data.location.trim()) {
+            activeLocation = data.location.trim();
+            if (document.activeElement !== locationInput) {
+              locationInput.value = activeLocation;
+            }
+            localStorage.setItem("sri_city", activeLocation);
+          }
+          if (weatherFetchedForDevice !== currentDeviceId) {
+            weatherFetchedForDevice = currentDeviceId;
+            fetchWeatherForCity(activeLocation, false);
+          }
+
+          // 7. Schedules (handles both object and array)
+          scheduleListItems = normalizeSchedules(data.schedules);
+          if (editingIndex === null) {
+            renderSchedules();
+          }
+        },
+        (err) => {
+          showBanner(`Permission or network error reading /user/${deviceId} (${err.code || err.message}).`);
         }
-
-        // Heartbeat
-        heartbeatText.textContent = formatUptime(data.last_seen_sec);
-
-        // Weather Status
-        fbWeatherStatus.textContent = data.weather_status || "--";
-
-        // Location from Firebase (if saved)
-        if (data.location && typeof data.location === "string" && data.location.trim()) {
-          activeLocation = data.location.trim();
-          locationInput.value = activeLocation;
-          localStorage.setItem("sri_city", activeLocation);
-        }
-        if (!initialWeatherLoaded) {
-          initialWeatherLoaded = true;
-          fetchWeatherForCity(activeLocation, false);
-        }
-
-        // Schedules
-        currentSchedules = data.schedules && typeof data.schedules === "object" ? data.schedules : {};
-        renderSchedules();
-      }, (err) => {
-        showNotice(`Unable to sync device data (${err.code || err.message}).`);
-      });
+      );
     }
 
-    // ==========================================
-    // 7. Open-Meteo Location & Weather Logic
-    // ==========================================
-    async function fetchWeatherForCity(cityName, syncToDb = true) {
+    // =========================================================
+    // 7. Servo Gauge & Clean OPEN / CLOSE Button UI
+    // =========================================================
+    function updateServoUI() {
+      const targetAngle = servoIsOpen ? servoOpenAngle : servoCloseAngle;
+
+      // Map 0–180° onto SVG semi-circle (-90deg to +90deg rotation)
+      const rotationDeg = -90 + targetAngle;
+      servoArmGroup.style.transform = `rotate(${rotationDeg}deg)`;
+
+      // Arc length is 226.2 for r=72 semi-circle
+      const totalArc = 226.2;
+      const offset = totalArc * (1 - targetAngle / 180);
+      servoArcActive.style.strokeDashoffset = offset.toFixed(1);
+      servoArcActive.setAttribute("stroke", servoIsOpen ? "#15803d" : "#64748b");
+
+      servoTargetReadout.textContent = `Target Position: ${targetAngle}°`;
+      servoTargetSub.textContent = servoIsOpen ? "Valve Open · Watering Active" : "Valve Closed · Standby";
+
+      if (servoIsOpen) {
+        valveStatusBadge.className = "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-botanical-soft text-emerald-900 border border-sage-border";
+        valveStatusDot.className = "w-2 h-2 rounded-full bg-botanical animate-pulse";
+        valveStatusText.textContent = "OPEN";
+
+        openValveBtn.className = "w-full py-3.5 px-4 rounded-2xl font-bold text-sm tracking-wide transition-all flex items-center justify-center gap-2 cursor-pointer border bg-botanical hover:bg-botanical-hover text-white border-botanical shadow-btn";
+        closeValveBtn.className = "w-full py-3.5 px-4 rounded-2xl font-bold text-sm tracking-wide transition-all flex items-center justify-center gap-2 cursor-pointer border bg-sage-panel hover:bg-botanical-soft text-sage-muted border-sage-border";
+      } else {
+        valveStatusBadge.className = "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-600 border border-slate-200";
+        valveStatusDot.className = "w-2 h-2 rounded-full bg-slate-400";
+        valveStatusText.textContent = "CLOSED";
+
+        openValveBtn.className = "w-full py-3.5 px-4 rounded-2xl font-bold text-sm tracking-wide transition-all flex items-center justify-center gap-2 cursor-pointer border bg-botanical-soft hover:bg-botanical hover:text-white text-botanical border-sage-border";
+        closeValveBtn.className = "w-full py-3.5 px-4 rounded-2xl font-bold text-sm tracking-wide transition-all flex items-center justify-center gap-2 cursor-pointer border bg-[#e2ece5] hover:bg-[#d5e3d9] text-sage-ink border-[#bfd3c5]";
+      }
+    }
+
+    openValveBtn.addEventListener("click", async () => {
+      try {
+        await set(ref(db, `user/${currentDeviceId}/servo_status`), true);
+        showToast("Valve Opened");
+      } catch (err) {
+        showToast(`Error: ${err.message}`, "notice");
+        showBanner(`Failed to open valve (${err.code || err.message}).`);
+      }
+    });
+
+    closeValveBtn.addEventListener("click", async () => {
+      try {
+        await set(ref(db, `user/${currentDeviceId}/servo_status`), false);
+        showToast("Valve Closed");
+      } catch (err) {
+        showToast(`Error: ${err.message}`, "notice");
+        showBanner(`Failed to close valve (${err.code || err.message}).`);
+      }
+    });
+
+    // Save Angles (0–180 integer validation)
+    async function saveAnglesHandler() {
+      const closeVal = parseInt(closeAngleInput.value, 10);
+      const openVal = parseInt(openAngleInput.value, 10);
+
+      if (isNaN(closeVal) || closeVal < 0 || closeVal > 180 || isNaN(openVal) || openVal < 0 || openVal > 180) {
+        showToast("Angles must be integers between 0° and 180°.", "notice");
+        return;
+      }
+
+      saveAnglesBtn.disabled = true;
+      try {
+        await update(ref(db, `user/${currentDeviceId}`), {
+          servo_close_angle: closeVal,
+          servo_open_angle: openVal
+        });
+        servoCloseAngle = closeVal;
+        servoOpenAngle = openVal;
+        updateServoUI();
+
+        angleSavedInline.classList.remove("hidden");
+        setTimeout(() => angleSavedInline.classList.add("hidden"), 2500);
+        showToast(`Angles Saved (OFF: ${closeVal}°, ON: ${openVal}°)`);
+      } catch (err) {
+        showToast(`Failed to save angles: ${err.message}`, "notice");
+        showBanner(`Failed to save servo angles (${err.code || err.message}).`);
+      } finally {
+        saveAnglesBtn.disabled = false;
+      }
+    }
+
+    saveAnglesBtn.addEventListener("click", saveAnglesHandler);
+    [closeAngleInput, openAngleInput].forEach((inp) => {
+      inp.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          saveAnglesHandler();
+        }
+      });
+    });
+
+    // =========================================================
+    // 8. Open-Meteo Location & Live Weather
+    // =========================================================
+    async function fetchWeatherForCity(cityName, persistLocation = true) {
       const query = (cityName || "Dhaka").trim();
       if (!query) return;
 
       setLocationBtn.disabled = true;
-      setLocationBtnText.textContent = "Loading...";
+      refreshWeatherBtn.disabled = true;
+      setLocationLabel.textContent = "Loading...";
+      refreshWeatherIcon.classList.add("animate-spin");
 
       try {
-        // 1. Open-Meteo Geocoding API
+        // 1. Geocoding API
         const geoRes = await fetch(
           `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query)}&count=1&language=en&format=json`
         );
         const geoData = await geoRes.json();
         if (!geoData.results || geoData.results.length === 0) {
-          showToast(`City "${query}" not found. Try another name.`, "notice");
+          showToast(`Location "${query}" not found.`, "notice");
           return;
         }
 
         const { latitude, longitude, name, country } = geoData.results[0];
         const displayCity = country ? `${name}, ${country}` : name;
 
-        // 2. Open-Meteo Forecast API
-        const weatherRes = await fetch(
+        // 2. Forecast API
+        const forecastRes = await fetch(
           `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,relative_humidity_2m,precipitation&hourly=precipitation_probability&forecast_days=1`
         );
-        const weatherJson = await weatherRes.json();
+        const forecastJson = await forecastRes.json();
 
         const currentHour = new Date().getHours();
-        const hourlyProbs = weatherJson.hourly?.precipitation_probability || [];
-        const rainProb = hourlyProbs[currentHour] !== undefined ? Number(hourlyProbs[currentHour]) : 0;
+        const probs = forecastJson.hourly?.precipitation_probability || [];
+        const rainProb = probs[currentHour] !== undefined ? Number(probs[currentHour]) : 0;
 
-        const temp = weatherJson.current?.temperature_2m;
-        const hum = weatherJson.current?.relative_humidity_2m;
-        const precip = Number(weatherJson.current?.precipitation || 0);
+        const temp = forecastJson.current?.temperature_2m;
+        const hum = forecastJson.current?.relative_humidity_2m;
+        const precip = Number(forecastJson.current?.precipitation || 0);
+
+        const isRainExpected = precip > 0 || rainProb >= 50;
+        const statusStr = isRainExpected ? "Raining" : "Sunny";
 
         // Update UI
-        weatherCityName.textContent = displayCity;
+        weatherCity.textContent = displayCity;
         weatherTemp.textContent = temp !== undefined ? `${Number(temp).toFixed(1)}°C` : "--°C";
         weatherHumidity.textContent = hum !== undefined ? `${Math.round(hum)}%` : "--%";
         weatherRainProb.textContent = `${rainProb}%`;
-        weatherRainMm.textContent = `${precip.toFixed(1)} mm`;
+        weatherPrecip.textContent = `${precip.toFixed(1)} mm`;
 
         const clampedProb = Math.min(100, Math.max(0, rainProb));
-        rainProbBar.style.width = `${clampedProb}%`;
-
-        const isRainExpected = rainProb >= 50 || precip > 0;
-        const weatherStatusValue = isRainExpected ? "Raining" : "Sunny";
+        weatherRainBar.style.width = `${clampedProb}%`;
 
         if (isRainExpected) {
-          rainProbBar.className = "h-full bg-amber-500 rounded-full transition-all duration-500";
-          rainProbLevel.textContent = "High Chance";
-          rainProbLevel.className = "text-amber-700";
+          weatherRainBar.className = "h-full bg-amber-500 rounded-full transition-all duration-500";
+          weatherRainLabel.textContent = "High Chance";
+          weatherRainLabel.className = "text-amber-700";
 
-          weatherAdvisoryBadge.className = "inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200 shadow-sm";
-          weatherAdvisoryDot.className = "w-2 h-2 rounded-full bg-amber-500 animate-pulse";
-          weatherAdvisoryText.textContent = "Rain Expected — Skip Watering";
+          weatherAdvisory.className = "mt-4 rounded-xl px-3.5 py-2.5 text-xs font-semibold bg-amber-50 text-amber-900 border border-amber-200 flex items-center gap-2";
+          weatherAdvisoryDot.className = "w-2 h-2 rounded-full bg-amber-500 shrink-0";
+          weatherAdvisoryText.textContent = "Rain likely (≥50%) — consider skipping watering.";
         } else {
-          rainProbBar.className = "h-full bg-garden-emerald rounded-full transition-all duration-500";
-          rainProbLevel.textContent = rainProb >= 25 ? "Moderate Chance" : "Low Chance";
-          rainProbLevel.className = "text-garden-emeraldDark";
+          weatherRainBar.className = "h-full bg-botanical rounded-full transition-all duration-500";
+          weatherRainLabel.textContent = rainProb >= 25 ? "Moderate Chance" : "Low Chance";
+          weatherRainLabel.className = "text-botanical";
 
-          weatherAdvisoryBadge.className = "inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-bold bg-white text-garden-emeraldDark border border-emerald-200 shadow-sm";
-          weatherAdvisoryDot.className = "w-2 h-2 rounded-full bg-garden-emerald";
-          weatherAdvisoryText.textContent = "Clear — Safe to Water";
+          weatherAdvisory.className = "mt-4 rounded-xl px-3.5 py-2.5 text-xs font-semibold bg-botanical-soft text-emerald-900 border border-sage-border flex items-center gap-2";
+          weatherAdvisoryDot.className = "w-2 h-2 rounded-full bg-botanical shrink-0";
+          weatherAdvisoryText.textContent = "Clear skies — safe to water your rooftop garden.";
         }
 
-        // Sync location & weather_status to Firebase
-        if (syncToDb) {
+        // Non-destructive Firebase update
+        if (persistLocation) {
           activeLocation = name;
           localStorage.setItem("sri_city", name);
           await update(ref(db, `user/${currentDeviceId}`), {
             location: name,
-            weather_status: weatherStatusValue
+            weather_status: statusStr
           });
-          showToast(`Location set to ${name} (${weatherStatusValue})`);
+          showToast(`Location Updated: ${name} (${statusStr})`);
         } else {
-          // Sync weather_status quietly on initial load
           await update(ref(db, `user/${currentDeviceId}`), {
-            weather_status: weatherStatusValue
+            weather_status: statusStr
           }).catch(() => {});
         }
       } catch (err) {
-        console.error("Weather fetch error:", err);
-        showToast("Could not fetch weather data.", "notice");
+        showToast(`Weather error: ${err.message}`, "notice");
       } finally {
         setLocationBtn.disabled = false;
-        setLocationBtnText.textContent = "Set Location";
+        refreshWeatherBtn.disabled = false;
+        setLocationLabel.textContent = "Set Location";
+        refreshWeatherIcon.classList.remove("animate-spin");
       }
     }
 
-    setLocationBtn.addEventListener("click", () => {
-      fetchWeatherForCity(locationInput.value, true);
-    });
-
+    setLocationBtn.addEventListener("click", () => fetchWeatherForCity(locationInput.value, true));
     locationInput.addEventListener("keydown", (e) => {
       if (e.key === "Enter") {
         e.preventDefault();
         fetchWeatherForCity(locationInput.value, true);
       }
     });
+    refreshWeatherBtn.addEventListener("click", () => fetchWeatherForCity(activeLocation, true));
 
     document.querySelectorAll(".city-chip").forEach((chip) => {
       chip.addEventListener("click", () => {
@@ -809,113 +1146,86 @@
       });
     });
 
-    // ==========================================
-    // 8. Servo Valve UI & Two-Button Control
-    // ==========================================
-    function updateServoUI(isOpen) {
-      if (isOpen) {
-        servoNeedleGroup.style.transform = "rotate(30deg)";
-        servoActiveArc.style.strokeDashoffset = "0";
-        servoAngleReadout.textContent = "60°";
-        servoAngleSub.textContent = "Valve Open · Watering Active";
-
-        servoBadge.className = "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-garden-mint text-garden-emeraldDark border border-garden-mintBorder";
-        servoBadgeDot.className = "w-2 h-2 rounded-full bg-garden-emerald animate-pulse";
-        servoBadgeText.textContent = "60° OPEN";
-      } else {
-        servoNeedleGroup.style.transform = "rotate(-90deg)";
-        servoActiveArc.style.strokeDashoffset = "150";
-        servoAngleReadout.textContent = "0°";
-        servoAngleSub.textContent = "Valve Closed · Standby";
-
-        servoBadge.className = "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 border border-slate-200";
-        servoBadgeDot.className = "w-2 h-2 rounded-full bg-slate-400";
-        servoBadgeText.textContent = "0° CLOSED";
+    // =========================================================
+    // 9. Watering Duration Controls
+    // =========================================================
+    async function persistDuration(mins) {
+      const clamped = Math.min(30, Math.max(1, parseInt(mins, 10) || 5));
+      durationSlider.value = clamped;
+      durationInput.value = clamped;
+      try {
+        await set(ref(db, `user/${currentDeviceId}/watering_time`), clamped);
+        showToast(`Watering duration saved (${clamped} min)`);
+      } catch (err) {
+        showToast(`Error: ${err.message}`, "notice");
+        showBanner(`Failed to save watering duration (${err.code || err.message}).`);
       }
     }
 
-    openValveBtn.addEventListener("click", async () => {
-      try {
-        await set(ref(db, `user/${currentDeviceId}/servo_status`), true);
-        showToast("Servo Valve Opened (60°)");
-      } catch (err) {
-        showNotice(`Failed to open valve (${err.code || err.message}).`);
-      }
-    });
-
-    closeValveBtn.addEventListener("click", async () => {
-      try {
-        await set(ref(db, `user/${currentDeviceId}/servo_status`), false);
-        showToast("Servo Valve Closed (0°)");
-      } catch (err) {
-        showNotice(`Failed to close valve (${err.code || err.message}).`);
-      }
-    });
-
-    // ==========================================
-    // 9. Watering Duration Controls
-    // ==========================================
     durationSlider.addEventListener("input", () => {
       durationInput.value = durationSlider.value;
     });
 
     durationInput.addEventListener("input", () => {
-      const val = Math.min(30, Math.max(1, parseInt(durationInput.value, 10) || 1));
-      durationSlider.value = val;
+      const v = Math.min(30, Math.max(1, parseInt(durationInput.value, 10) || 1));
+      durationSlider.value = v;
     });
 
     document.querySelectorAll(".preset-dur-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const mins = parseInt(btn.dataset.mins, 10);
-        durationSlider.value = mins;
-        durationInput.value = mins;
-      });
+      btn.addEventListener("click", () => persistDuration(btn.dataset.mins));
     });
 
-    saveDurationBtn.addEventListener("click", async () => {
-      const mins = Math.min(30, Math.max(1, parseInt(durationInput.value, 10) || 5));
-      durationSlider.value = mins;
-      durationInput.value = mins;
-      try {
-        await set(ref(db, `user/${currentDeviceId}/watering_time`), mins);
-        showToast(`Watering duration saved (${mins} min)`);
-      } catch (err) {
-        showNotice(`Failed to save duration (${err.code || err.message}).`);
-      }
-    });
+    saveDurationBtn.addEventListener("click", () => persistDuration(durationInput.value));
 
-    // ==========================================
-    // 10. Timed Watering Schedules
-    // ==========================================
+    // =========================================================
+    // 10. Timed Watering Schedules (Read obj/array, Write obj)
+    // =========================================================
     function renderSchedules() {
-      const entries = Object.entries(currentSchedules);
-      scheduleCountBadge.textContent = `${entries.length} active`;
+      scheduleCountPill.textContent = `${scheduleListItems.length} active`;
 
-      if (entries.length === 0) {
-        scheduleList.innerHTML = `
-          <div class="col-span-full text-center py-8 text-xs text-garden-muted bg-garden-bg rounded-2xl border border-dashed border-emerald-200">
-            No active watering schedules. Pick a time above and click "+ Add Time".
+      if (scheduleListItems.length === 0) {
+        scheduleListEl.innerHTML = `
+          <div class="text-center py-8 text-xs text-sage-muted bg-sage-bg rounded-2xl border border-dashed border-sage-border">
+            No schedules configured. Pick a time above and click "+ Add Time".
           </div>
         `;
         return;
       }
 
-      scheduleList.innerHTML = "";
-      entries.forEach(([key, timeStr]) => {
-        const pill = document.createElement("div");
-        pill.className = "flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-2xl bg-garden-mint border border-garden-mintBorder text-garden-emeraldDark shadow-xs";
-        pill.innerHTML = `
-          <div class="flex items-center gap-2 min-w-0">
-            <svg class="w-4 h-4 text-garden-emerald shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
-            </svg>
-            <span class="text-sm font-bold truncate">${timeStr}</span>
-          </div>
-          <button type="button" data-remove-key="${key}" class="w-6 h-6 rounded-full flex items-center justify-center text-garden-emeraldDark/70 hover:bg-emerald-200/70 hover:text-garden-ink transition-colors text-xs font-bold shrink-0 cursor-pointer" title="Remove schedule">
-            ✕
-          </button>
-        `;
-        scheduleList.appendChild(pill);
+      scheduleListEl.innerHTML = "";
+      scheduleListItems.forEach((timeStr, idx) => {
+        const card = document.createElement("div");
+        card.className = "flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-2xl bg-botanical-soft border border-sage-border";
+
+        if (editingIndex === idx) {
+          card.innerHTML = `
+            <input type="time" data-edit-input="${idx}" value="${parse12hTo24h(timeStr)}" class="px-2 py-1 rounded-lg text-sm font-semibold bg-white border border-sage-border text-sage-ink focus:outline-none focus:border-botanical" />
+            <div class="flex items-center gap-1.5">
+              <button type="button" data-save-edit="${idx}" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-botanical hover:bg-botanical-hover text-white cursor-pointer">Save</button>
+              <button type="button" data-cancel-edit="true" class="px-2 py-1 rounded-lg text-xs font-semibold bg-white border border-sage-border text-sage-muted hover:bg-slate-100 cursor-pointer">Cancel</button>
+            </div>
+          `;
+        } else {
+          card.innerHTML = `
+            <div class="flex items-center gap-2.5 min-w-0">
+              <svg class="w-4 h-4 text-botanical shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" />
+              </svg>
+              <span class="text-sm font-bold text-emerald-950 truncate">${timeStr}</span>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" data-edit-idx="${idx}" class="w-7 h-7 rounded-lg flex items-center justify-center text-sage-muted hover:bg-white hover:text-botanical transition-colors cursor-pointer" title="Edit time" aria-label="Edit schedule time">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
+                </svg>
+              </button>
+              <button type="button" data-remove-idx="${idx}" class="w-7 h-7 rounded-lg flex items-center justify-center text-slate-500 hover:bg-amber-50 hover:text-amber-800 transition-colors text-xs font-bold cursor-pointer" title="Remove schedule" aria-label="Remove schedule">
+                ✕
+              </button>
+            </div>
+          `;
+        }
+        scheduleListEl.appendChild(card);
       });
     }
 
@@ -924,80 +1234,111 @@
       if (!newScheduleTime.value) return;
 
       const formatted = format24hTo12h(newScheduleTime.value);
-      const existingValues = Object.values(currentSchedules);
-      if (existingValues.includes(formatted)) {
-        showToast(`${formatted} is already scheduled.`, "notice");
+      if (scheduleListItems.includes(formatted)) {
+        showToast(`${formatted} is already in your schedule.`, "notice");
         return;
       }
 
-      // Generate clean sequential key (schedule_1, schedule_2, ...)
-      let nextNum = 1;
-      while (currentSchedules[`schedule_${nextNum}`]) {
-        nextNum++;
-      }
-      const key = `schedule_${nextNum}`;
-
+      const updated = [...scheduleListItems, formatted];
       try {
-        await set(ref(db, `user/${currentDeviceId}/schedules/${key}`), formatted);
+        await set(ref(db, `user/${currentDeviceId}/schedules`), toIndexedScheduleObject(updated));
         newScheduleTime.value = "";
-        showToast(`Schedule added (${formatted})`);
+        showToast(`Schedule Added: ${formatted}`);
       } catch (err) {
-        showNotice(`Failed to add schedule (${err.code || err.message}).`);
+        showToast(`Error: ${err.message}`, "notice");
+        showBanner(`Failed to add schedule (${err.code || err.message}).`);
       }
     });
 
-    scheduleList.addEventListener("click", async (e) => {
-      const btn = e.target.closest("[data-remove-key]");
-      if (!btn) return;
-      const key = btn.dataset.removeKey;
-      try {
-        await remove(ref(db, `user/${currentDeviceId}/schedules/${key}`));
-        showToast("Schedule removed", "notice");
-      } catch (err) {
-        showNotice(`Failed to remove schedule (${err.code || err.message}).`);
+    scheduleListEl.addEventListener("click", async (e) => {
+      const editBtn = e.target.closest("[data-edit-idx]");
+      if (editBtn) {
+        editingIndex = parseInt(editBtn.dataset.editIdx, 10);
+        renderSchedules();
+        return;
+      }
+
+      const cancelBtn = e.target.closest("[data-cancel-edit]");
+      if (cancelBtn) {
+        editingIndex = null;
+        renderSchedules();
+        return;
+      }
+
+      const saveEditBtn = e.target.closest("[data-save-edit]");
+      if (saveEditBtn) {
+        const idx = parseInt(saveEditBtn.dataset.saveEdit, 10);
+        const inp = scheduleListEl.querySelector(`[data-edit-input="${idx}"]`);
+        if (!inp || !inp.value) return;
+        const formatted = format24hTo12h(inp.value);
+        const updated = [...scheduleListItems];
+        updated[idx] = formatted;
+        const deduped = Array.from(new Set(updated));
+        editingIndex = null;
+        try {
+          await set(ref(db, `user/${currentDeviceId}/schedules`), toIndexedScheduleObject(deduped));
+          showToast(`Schedule Updated: ${formatted}`);
+        } catch (err) {
+          showToast(`Error: ${err.message}`, "notice");
+        }
+        return;
+      }
+
+      const removeBtn = e.target.closest("[data-remove-idx]");
+      if (removeBtn) {
+        const idx = parseInt(removeBtn.dataset.removeIdx, 10);
+        const removedLabel = scheduleListItems[idx];
+        const updated = scheduleListItems.filter((_, i) => i !== idx);
+        try {
+          await set(ref(db, `user/${currentDeviceId}/schedules`), toIndexedScheduleObject(updated));
+          showToast(`Schedule Removed: ${removedLabel}`, "notice");
+        } catch (err) {
+          showToast(`Error: ${err.message}`, "notice");
+        }
       }
     });
 
-    // ==========================================
-    // 11. Device Selector & Notice Events
-    // ==========================================
+    // =========================================================
+    // 11. Header Device Switcher & Banner Dismiss
+    // =========================================================
     deviceSelect.addEventListener("change", () => {
-      initialWeatherLoaded = false;
-      attachDeviceListener(deviceSelect.value);
-      showToast(`Switched to device ${deviceSelect.value}`);
+      weatherFetchedForDevice = null;
+      editingIndex = null;
+      attachDeviceListener(deviceSelect.value, true);
+      showToast(`Switched to ${deviceSelect.value}`);
     });
 
-    document.getElementById("toggle-custom-device-btn").addEventListener("click", () => {
-      customDeviceBar.classList.toggle("hidden");
-      if (!customDeviceBar.classList.contains("hidden")) {
-        customDeviceInput.focus();
-      }
+    document.getElementById("toggle-id-btn").addEventListener("click", () => {
+      manualIdBar.classList.toggle("hidden");
+      if (!manualIdBar.classList.contains("hidden")) manualIdInput.focus();
     });
 
-    document.getElementById("cancel-custom-device-btn").addEventListener("click", () => {
-      customDeviceBar.classList.add("hidden");
+    document.getElementById("cancel-id-btn").addEventListener("click", () => {
+      manualIdBar.classList.add("hidden");
     });
 
-    document.getElementById("apply-custom-device-btn").addEventListener("click", () => {
-      const val = customDeviceInput.value.trim().toUpperCase();
+    document.getElementById("apply-id-btn").addEventListener("click", () => {
+      const val = manualIdInput.value.trim().toUpperCase();
       if (!val) return;
       knownDevices.add(val);
-      customDeviceInput.value = "";
-      customDeviceBar.classList.add("hidden");
-      initialWeatherLoaded = false;
-      attachDeviceListener(val);
+      manualIdInput.value = "";
+      manualIdBar.classList.add("hidden");
+      weatherFetchedForDevice = null;
+      editingIndex = null;
+      attachDeviceListener(val, true);
       showToast(`Connected to ${val}`);
     });
 
-    document.getElementById("dismiss-notice-btn").addEventListener("click", () => {
-      noticeBanner.classList.add("hidden");
+    document.getElementById("dismiss-banner-btn").addEventListener("click", () => {
+      fallbackBanner.classList.add("hidden");
     });
 
-    // ==========================================
+    // =========================================================
     // 12. Boot
-    // ==========================================
+    // =========================================================
     locationInput.value = activeLocation;
-    attachDeviceListener(currentDeviceId);
+    updateServoUI();
+    attachDeviceListener(currentDeviceId, true);
   </script>
 </body>
 </html>
